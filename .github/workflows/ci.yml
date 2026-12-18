@@ -17,7 +17,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "20"
-      - name: Install (test + face extras: every test runs, none skipped)
+      - name: "Install (test + face extras: every test runs, none skipped)"
         run: |
           python -m pip install --upgrade pip
           python -m pip install -e ".[test,face]"
