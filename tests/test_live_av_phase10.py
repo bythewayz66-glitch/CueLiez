@@ -6,8 +6,8 @@ timeline + hash, timing cues behind their own consent + baseline,
 video cues at the lowest priority with no frames stored, unconfirmed
 speakers never sourcing cues, raw-media rejection, chunk dedup/gap,
 cloud transcription fail-closed, and real face matching end-to-end
-with real public-domain portraits (skipped when the ``face`` extra is
-not installed).
+with real public-domain portraits (the ``face`` extra + model
+fixtures are provisioned in CI; absence fails, never skips).
 
 Face fixtures: tests/fixtures/face/*.jpg -- real public-domain White
 House portraits (Obama x3, Biden x2). The observer is Track B's
@@ -478,8 +478,20 @@ class TestLiveServer(unittest.TestCase):
         self.assertEqual(json.loads(body)["modalities"]["audio_capture"], "STOPPED BY OFFICER")
 
 
-@pytest.mark.skipif(not FACE_AVAILABLE, reason="face extra not installed (pip install 'cueliez[face]')")
 class TestLiveFaceMatching(unittest.TestCase):
+    def setUp(self):
+        # Every test runs: face extra + model fixtures are provisioned
+        # (CI downloads/caches models); absence is a failure, not a skip.
+        self.assertTrue(
+            FACE_AVAILABLE,
+            "face extra not installed (pip install 'cueliez[face]')",
+        )
+        for model in ("nn4.small2.v1.t7", "lbfmodel.yaml"):
+            self.assertTrue(
+                (FIXTURES / "models" / model).exists(),
+                f"face model fixture missing: tests/fixtures/face/models/{model} "
+                "(download per tests/fixtures/face/README.md)",
+            )
     def _face_session(self):
         s = _state_with("face_recognition")
         ls = LiveSession(s, baseline_window_s=0)
@@ -552,13 +564,19 @@ class TestLiveFaceMatching(unittest.TestCase):
                          "openface/nn4.small2.v1.t7 (opencv-contrib)")
 
 
-@pytest.mark.skipif(FACE_AVAILABLE, reason="only meaningful when the face extra is absent")
 class TestFaceRecUnavailable(unittest.TestCase):
     def test_missing_backend_fails_closed_naming_the_extra(self):
+        # Simulate the missing extra so this path runs even when cv2 is
+        # installed (provisioned CI), instead of skipping.
+        from unittest import mock
+
         from cueliez.live_av import get_face_recognizer
 
-        with self.assertRaises(FaceRecError) as ctx:
-            get_face_recognizer()
+        with mock.patch(
+            "cueliez.observations.face_recognition._CV2_OK", False
+        ), mock.patch("cueliez.observations.face_recognition._cv2", None):
+            with self.assertRaises(FaceRecError) as ctx:
+                get_face_recognizer()
         self.assertIn("cueliez[face]", str(ctx.exception))
 
 

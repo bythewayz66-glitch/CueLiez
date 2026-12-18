@@ -102,7 +102,7 @@ class TestDashboardXssRegression(unittest.TestCase):
 
     def test_malicious_cue_never_becomes_markup(self):
         if H.NODE is None:
-            self.skipTest("node not installed; client-side rendering test needs it")
+            self.fail("node is required for client-side rendering tests (CI provisions it)")
         with LiveDashboardServer(host="127.0.0.1", port=0) as srv:
             with urllib.request.urlopen(srv.url) as r:
                 html = r.read().decode("utf-8")

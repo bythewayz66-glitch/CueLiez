@@ -103,11 +103,14 @@ class AudioCueRenderer:
         return manifest
 
     def play_tone(self, path: str | os.PathLike[str]) -> Dict[str, Any]:
+        # Consent gate first: disabled playback reports playback_disabled
+        # regardless of whether this host has an audio player installed.
+        if not self.allow_playback:
+            return {"played": False, "reason": "playback_disabled", "path": str(path),
+                    "command": _player_command(str(path))}
         cmd = _player_command(str(path))
         if not cmd:
             return {"played": False, "reason": "no_audio_player_available", "path": str(path)}
-        if not self.allow_playback:
-            return {"played": False, "reason": "playback_disabled", "path": str(path), "command": cmd}
         try:
             proc = subprocess.run(cmd, capture_output=True, text=True, timeout=10, check=False)
             return {"played": proc.returncode == 0, "returncode": proc.returncode, "path": str(path), "command": cmd,

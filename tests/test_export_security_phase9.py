@@ -36,13 +36,15 @@ class TestExportPathHardening(unittest.TestCase):
             self.assertNotIn("..", p.name)
 
     def test_export_files_have_restrictive_permissions_when_supported(self):
-        if os.name == "nt":
-            self.skipTest("POSIX permissions")
         with tempfile.TemporaryDirectory() as td:
             paths = export_sealed_package(_pkg(), td, basename="case1", formats=["json", "md", "html"])
             for path in paths.values():
-                mode = os.stat(path).st_mode & 0o777
-                self.assertEqual(mode, 0o600)
+                self.assertTrue(Path(path).exists())
+                if os.name != "nt":
+                    # POSIX: owner-only. Windows has no POSIX mode bits;
+                    # existence/readability above is the platform contract.
+                    mode = os.stat(path).st_mode & 0o777
+                    self.assertEqual(mode, 0o600)
 
 
 if __name__ == "__main__":

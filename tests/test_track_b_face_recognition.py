@@ -2,14 +2,16 @@
 
 Enrollment + OpenFace embedding matching with real photographs
 (public-domain White House portraits in tests/fixtures/face/).
-Skipped when the optional 'face' extra or the model files are absent —
-the core stays stdlib-only and fails closed instead of faking a score.
+The 'face' extra + model files are provisioned in CI; absence fails
+with provisioning instructions (no skips) — the core stays stdlib-only
+and fails closed instead of faking a score.
 
 Measured separation on this fixture (aligned embeddings, threshold 0.9):
 same-person distances 0.49-0.75, different-person 1.15-1.25.
 """
 import unittest
 from pathlib import Path
+from unittest import mock
 
 from cueliez.gates import SessionGateState, record_modality_consent
 from cueliez.observations.face_recognition import (
@@ -33,8 +35,16 @@ def _make_recognizer():
     return FaceRecognizer(MODEL, LANDMARKS)
 
 
-@unittest.skipUnless(FACE_READY, "face extra / model files not present")
 class TestRealFaceRecognition(unittest.TestCase):
+    def setUp(self):
+        # Every test runs: provisioning (face extra + model fixtures, see
+        # tests/fixtures/face/README.md; CI downloads/caches the models)
+        # is a hard requirement, never a silent skip.
+        self.assertTrue(
+            FACE_READY,
+            "face extra / model files not present: pip install 'cueliez[face]' "
+            "and download models per tests/fixtures/face/README.md",
+        )
     def test_enroll_and_match_held_out_same_person(self):
         rec = _make_recognizer()
         rec.enroll("obama", str(FACE_DIR / "obama.jpg"))
@@ -66,13 +76,19 @@ class TestRealFaceRecognition(unittest.TestCase):
 
     def test_no_face_detected(self):
         import tempfile
-        from PIL import Image
+
+        import cv2
+        import numpy as np
 
         rec = _make_recognizer()
         rec.enroll("obama", str(FACE_DIR / "obama.jpg"))
         with tempfile.TemporaryDirectory() as td:
             blank = Path(td) / "blank.jpg"
-            Image.new("RGB", (200, 200), color=(128, 128, 128)).save(blank)
+            # Blank grey image via the face extra itself (cv2/numpy);
+            # Pillow is not a declared dependency.
+            self.assertTrue(
+                cv2.imwrite(str(blank), np.full((200, 200, 3), 128, dtype=np.uint8))
+            )
             with self.assertRaises(NoFaceDetected):
                 rec.match(str(blank))
             self.assertEqual(rec.detect_faces(str(blank)), [])
@@ -132,10 +148,14 @@ class TestRealFaceRecognition(unittest.TestCase):
 
 class TestFaceRecognitionUnavailable(unittest.TestCase):
     def test_unavailable_without_dependency(self):
-        if face_available():
-            self.skipTest("face extra is installed in this interpreter")
-        with self.assertRaises(FaceRecognitionUnavailable):
-            FaceRecognizer("no-such-model.t7")
+        # Simulate the missing extra so this fails-closed path is exercised
+        # on every run, including provisioned CI where cv2 is installed.
+        with mock.patch(
+            "cueliez.observations.face_recognition._CV2_OK", False
+        ), mock.patch("cueliez.observations.face_recognition._cv2", None):
+            self.assertFalse(face_available())
+            with self.assertRaises(FaceRecognitionUnavailable):
+                FaceRecognizer("no-such-model.t7")
 
 
 if __name__ == "__main__":
