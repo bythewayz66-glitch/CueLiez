@@ -46,4 +46,4 @@ jobs:
       - name: Schema/export/gate contract checks
         run: python scripts/check_contracts_phase9.py
       - name: Pytest (every test, skips reported)
-        run: python -m pytest -q -rs
+        run: python -m pytest -rs
