@@ -56,7 +56,16 @@ from .linguistic import (
     PassiveVoiceProxyObserver,
     PronounDistancingObserver,
 )
-from .multimodal import CrossModalConvergenceObserver, add_convergence_observations
+from .acoustic_raw import RawAcousticObserver, baseline_deviation, extract_pcm_features, pcm_to_samples
+from .activation import ActivationValenceObserver, estimate_activation_valence
+from .facial_movement import FacialMovementObserver, region_means, to_grayscale_rows
+from .multimodal import (
+    CrossModalConvergenceObserver,
+    WeightedConvergenceObserver,
+    add_convergence_observations,
+    fuse_weighted_convergence,
+)
+from .steering import ConversationalSteeringObserver, steering_score
 from .physiological import ElectrodermalShiftObserver, HeartRateShiftObserver, HrvShiftObserver
 from .prosody import PauseDensityShiftObserver, PausePatternObserver, ProsodicVariabilityObserver, VoiceStressFeatureShiftObserver
 from .runner import ObservationRunner, default_runner, full_runner, load_features_file, merge_features_into_turns
@@ -122,7 +131,20 @@ __all__ = [
     "PassiveVoiceProxyObserver",
     "PronounDistancingObserver",
     "CrossModalConvergenceObserver",
+    "WeightedConvergenceObserver",
     "add_convergence_observations",
+    "fuse_weighted_convergence",
+    "ConversationalSteeringObserver",
+    "steering_score",
+    "FacialMovementObserver",
+    "region_means",
+    "to_grayscale_rows",
+    "ActivationValenceObserver",
+    "estimate_activation_valence",
+    "RawAcousticObserver",
+    "extract_pcm_features",
+    "pcm_to_samples",
+    "baseline_deviation",
     "ElectrodermalShiftObserver",
     "HeartRateShiftObserver",
     "HrvShiftObserver",
