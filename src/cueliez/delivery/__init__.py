@@ -4,6 +4,7 @@ Transforms observations into non-verdict cues for human professionals.
 """
 
 from .audio import AudioCueRenderer, generate_tone_wav
+from .earpiece import EarpieceCue, EarpieceTTS, render_earpiece_cues
 from .events import CueEvent, cues_from_observations
 from .notes import (
     OFFICER_CUE_NOTES_KEY,
@@ -18,6 +19,9 @@ from .dashboard import LiveDashboardServer
 __all__ = [
     "AudioCueRenderer",
     "generate_tone_wav",
+    "EarpieceCue",
+    "EarpieceTTS",
+    "render_earpiece_cues",
     "CueEvent",
     "cues_from_observations",
     "OnscreenCueRenderer",
