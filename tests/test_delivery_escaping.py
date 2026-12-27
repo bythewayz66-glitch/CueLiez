@@ -56,9 +56,7 @@ BIDI_AND_CONTROL = re.compile("[\x00-\x08\x0b\x0c\x0e-\x1f\x7f-\x9f\u2028\u2029\
 
 def _need_node(testcase: unittest.TestCase) -> None:
     if H.NODE is None:
-        if os.environ.get("CI"):
-            testcase.fail("node is required in CI for client-side rendering tests")
-        testcase.skipTest("node not installed; client-side rendering tests need it")
+        testcase.fail("node is required for client-side rendering tests (CI provisions it)")
 
 
 def _served_dashboard_html() -> str:

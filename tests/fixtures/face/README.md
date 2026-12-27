@@ -35,6 +35,8 @@ python3 -m venv .venv-face-test
 .venv-face-test/bin/python -m pytest tests/test_track_b_face_recognition.py -q
 ```
 
-Without the extra or the models, the face tests skip and the core
-fails closed (`FaceRecognitionUnavailable`) instead of producing a
-match score.
+Without the extra or the models, the face tests FAIL with the
+provisioning instructions above (every test runs; none skip — CI
+installs the `face` extra and downloads/caches these models), and the
+core fails closed (`FaceRecognitionUnavailable`) instead of producing
+a match score.

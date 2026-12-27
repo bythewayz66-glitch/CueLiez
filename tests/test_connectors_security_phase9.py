@@ -3,6 +3,8 @@ import os
 import unittest
 from unittest import mock
 
+import ipaddress
+
 from cueliez.connectors import ConnectorError, validate_connector_url
 
 
@@ -16,7 +18,14 @@ class TestConnectorUrlValidation(unittest.TestCase):
 
     def test_allows_https_and_http_loopback_literal(self):
         os.environ.pop("CUELIEZ_CONNECTOR_ALLOW_PRIVATE_NETWORK", None)
-        self.assertEqual(validate_connector_url("https://example.com/x"), "https://example.com/x")
+        # Hermetic DNS: example.com must not depend on the host resolver
+        # (some sandboxes resolve it into 198.18.0.0/15, correctly blocked
+        # as non-public). Pin a public address; egress rules still run.
+        with mock.patch(
+            "cueliez.connectors._resolve_host_ips",
+            return_value={ipaddress.ip_address("93.184.216.34")},
+        ):
+            self.assertEqual(validate_connector_url("https://example.com/x"), "https://example.com/x")
         self.assertEqual(validate_connector_url("http://127.0.0.1:8080/ingest"), "http://127.0.0.1:8080/ingest")
         self.assertEqual(validate_connector_url("http://[::1]/x"), "http://[::1]/x")
 
